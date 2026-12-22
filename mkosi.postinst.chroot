@@ -15,7 +15,7 @@ if [ -f /usr/share/keyrings/sysupdate-release.gpg ]; then
     gpg --import /usr/share/keyrings/sysupdate-release.gpg
 fi
 
-# From Iota: Fedora disables the userdb ssh dropin by default, but helpfully leaves it available in
+# From Datum: Fedora disables the userdb ssh dropin by default, but helpfully leaves it available in
 # the package so that we can just symlink it to a name that will be picked up by systemd-tmpfiles.
 if [[ -f /usr/lib/tmpfiles.d/20-systemd-userdb.conf.example ]]; then
     ln --symbolic 20-systemd-userdb.conf.example /usr/lib/tmpfiles.d/20-systemd-userdb.conf
@@ -42,34 +42,34 @@ ln -sf var/opt /opt
 ln -sf var/srv /srv
 
 (
-    cd /usr/share/selinux/iota
-    checkmodule -M -m -o iota_bless.mod iota_bless.te
-    checkmodule -M -m -o iota_sysupdate.mod iota_sysupdate.te
-    semodule_package -o iota_bless.pp -m iota_bless.mod
-    semodule_package -o iota_sysupdate.pp -m iota_sysupdate.mod
-    semodule -n -i iota_bless.pp
-    semodule -n -i iota_sysupdate.pp
-    rm -f iota_bless.mod iota_sysupdate.mod
+    cd /usr/share/selinux/datum
+    checkmodule -M -m -o datum_bless.mod datum_bless.te
+    checkmodule -M -m -o datum_sysupdate.mod datum_sysupdate.te
+    semodule_package -o datum_bless.pp -m datum_bless.mod
+    semodule_package -o datum_sysupdate.pp -m datum_sysupdate.mod
+    semodule -n -i datum_bless.pp
+    semodule -n -i datum_sysupdate.pp
+    rm -f datum_bless.mod datum_sysupdate.mod
 )
 
 (
     . /usr/lib/os-release
     cat >/usr/lib/os-release <<EOF
-NAME="Iota ($NAME Flavour)"
+NAME="Datum ($NAME Flavour)"
 ID="$ID"
 ID_LIKE="rhel centos"
-PRETTY_NAME="Iota/$NAME $VERSION"
-FANCY_NAME="\033[0;38:2:252:186:3;1;49m⸭\033[0;38:2:252:186:3;49m Iota/$NAME Flavour $VERSION\033[0m"
+PRETTY_NAME="Datum/$NAME $VERSION"
+FANCY_NAME="\033[0;38:2:252:186:3;1;49m⸭\033[0;38:2:252:186:3;49m Datum/$NAME Flavour $VERSION\033[0m"
 VERSION="$VERSION"
 VERSION_ID="$VERSION_ID"
 ANSI_COLOR="38:2:252:186:3;1;49"
 ANSI_COLOR_REVERSE="48;2;252;186;3;1;30"
-DEFAULT_HOSTNAME="iota-????-????"
-HOME_URL="https://github.com/ta-vroom/Iota/"
+DEFAULT_HOSTNAME="datum-????-????"
+HOME_URL="https://github.com/ta-vroom/datum/"
 EOF
 
     cat >/usr/lib/issue <<EOF
-\e[0;38:2:252:186:3;1;49m▒\e[0m \e[0;38:2:252:186:3;1;49m⸭\e[0;38:2:252:186:3;49m Iota/$NAME Flavour $VERSION\e[0m
+\e[0;38:2:252:186:3;1;49m▒\e[0m \e[0;38:2:252:186:3;1;49m⸭\e[0;38:2:252:186:3;49m Datum/$NAME Flavour $VERSION\e[0m
 \e[0;38:2:252:186:3;1;49m▒\e[0m Kernel \r on an \m (\l)
 
 EOF

@@ -1,4 +1,4 @@
-# ι Iota
+# Datum
 
 An immutable, A/B-updatable Linux operating system image based on **AlmaLinux 10**, built with [`mkosi`](https://github.com/systemd/mkosi), `systemd-repart`, `systemd-sysupdate`, `systemd-boot` Unified Kernel Images (UKIs), `erofs` + `dm-verity`, and **SELinux in Enforcing mode**.
 
@@ -10,7 +10,7 @@ An immutable, A/B-updatable Linux operating system image based on **AlmaLinux 10
 
 ### 1. Partition Layout & First-Boot Repartitioning
 
-Iota builds a minimal, read-only Slot A image at build time and delegates Slot B and persistent storage creation to `systemd-repart` on first boot in the initrd.
+Datum builds a minimal, read-only Slot A image at build time and delegates Slot B and persistent storage creation to `systemd-repart` on first boot in the initrd.
 
 > The initrd can be further customized by editing the files within mkosi.images/initrd
 
@@ -40,9 +40,9 @@ On first boot, `systemd-repart.service` (ordered after `sysroot.mount` with `TMP
 ### 3. Atomic A/B Updates & Automatic Rollback
 
 `mkosi.conf` produces split artifacts (`SplitArtifacts=uki,partitions`):
-- Full compressed disk image: `iota_<version>_<arch>.raw.zst`
-- Unified Kernel Image (with embedded initrd): `iota_<version>_<arch>.efi`
-- Split verity-linked root & hash partitions: `iota_<version>_<arch>.root-<arch>.<uuid>.raw.zst` and `iota_<version>_<arch>.root-<arch>-verity.<uuid>.raw.zst`
+- Full compressed disk image: `datum_<version>_<arch>.raw.zst`
+- Unified Kernel Image (with embedded initrd): `datum_<version>_<arch>.efi`
+- Split verity-linked root & hash partitions: `datum_<version>_<arch>.root-<arch>.<uuid>.raw.zst` and `datum_<version>_<arch>.root-<arch>-verity.<uuid>.raw.zst`
 
 Updates are managed by `systemd-sysupdate` using three transfer definitions in `mkosi.extra/usr/lib/sysupdate.d/`:
 - `00-uki.transfer` — installs the UKI to `/EFI/Linux` on the ESP with `TriesLeft=3`, `TriesDone=0`, and `InstancesMax=2`.
@@ -57,7 +57,7 @@ All transfers set `ProtectVersion=%A` to prevent overwriting the currently boote
 ### 4. Security & Runtime Defaults
 
 - **SELinux Enforcing:** `lsm=selinux` on the kernel command line, `SELINUX=enforcing` (`targeted` policy) in `/etc/selinux/config`, build-time labeling via `SELinuxRelabel=yes`, and first-boot `/var` labeling in `/usr/libexec/mount-etc-overlay` via `setfiles`.
-- **Custom `iota_bless` SELinux module (`mkosi.extra/usr/share/selinux/iota/iota_bless.te`):** Compiled and installed at image build time (`checkmodule`, `semodule_package`, `semodule -n -i`) so `systemd-bless-boot` (`init_t`) can read, write, rename, and unlink UKI files on the `dosfs_t` ESP under Enforcing mode.
+- **Custom `datum_bless` SELinux module (`mkosi.extra/usr/share/selinux/datum/datum_bless.te`):** Compiled and installed at image build time (`checkmodule`, `semodule_package`, `semodule -n -i`) so `systemd-bless-boot` (`init_t`) can read, write, rename, and unlink UKI files on the `dosfs_t` ESP under Enforcing mode.
 - **Minimal attack surface:** Package managers (`dnf`, `dnf-data`, `dnf-plugins-core`, `yum`, `dracut`) are removed from the runtime image (`RemovePackages=`).
 - **Base services & tools:** `systemd-networkd`, `systemd-resolved`, `systemd-timesyncd`, socket-activated `sshd.socket`, `firewalld`, `podman`, `wireguard-tools`, `fish`, `vim` (`EDITOR`/`VISUAL`), and `bat` (`PAGER`).
 - **Repositories:** AlmaLinux 10 + EPEL + CentOS Stream Hyperscale SIG `systemd` repo (`mkosi.sandbox/etc/yum.repos.d/centos-hyperscale-systemd.repo`).
@@ -68,8 +68,8 @@ All transfers set `ProtectVersion=%A` to prevent overwriting the currently boote
 
 ```text
 .
-├── mkosi.conf                          # Main AlmaLinux 10 + Iota image definition
-├── mkosi.postinst.chroot               # PAM cleanup, GPG trust, symlinks, iota_bless SELinux module, os-release/issue
+├── mkosi.conf                          # Main AlmaLinux 10 + Datum image definition
+├── mkosi.postinst.chroot               # PAM cleanup, GPG trust, symlinks, datum_bless SELinux module, os-release/issue
 ├── mkosi.repart/                       # Build-time disk image partition definitions (ESP, root-verity, root)
 ├── mkosi.sandbox/                      # Sandbox repo & GPG key for CentOS Hyperscale SIG systemd
 ├── mkosi.extra/                        # Files injected into the root image
@@ -87,7 +87,7 @@ All transfers set `ProtectVersion=%A` to prevent overwriting the currently boote
 │       │   └── tmpfiles.d/             # Persistent /var directory layout
 │       └── share/
 │           ├── keyrings/               # sysupdate release GPG keyring
-│           └── selinux/iota/           # iota_bless.te SELinux module source
+│           └── selinux/datum/           # datum_bless.te SELinux module source
 ├── mkosi.images/
 │   └── initrd/                         # Dedicated CPIO initrd image definition
 │       ├── mkosi.conf                  # Initrd packages (systemd, cryptsetup, veritysetup, xfsprogs, etc.)
@@ -130,16 +130,16 @@ sudo mkosi --image-version=1.0.0 --force build
 ```
 
 Build artifacts are written to `mkosi.output/`, including:
-- `iota_1.0.0_x86-64.raw.zst` (compressed GPT disk image)
-- `iota_1.0.0_x86-64.efi` (Unified Kernel Image)
-- `iota_1.0.0_x86-64.root-x86-64.<uuid>.raw.zst` and `iota_1.0.0_x86-64.root-x86-64-verity.<uuid>.raw.zst`
+- `datum_1.0.0_x86-64.raw.zst` (compressed GPT disk image)
+- `datum_1.0.0_x86-64.efi` (Unified Kernel Image)
+- `datum_1.0.0_x86-64.root-x86-64.<uuid>.raw.zst` and `datum_1.0.0_x86-64.root-x86-64-verity.<uuid>.raw.zst`
 
 ### Boot in QEMU (UEFI)
 
 Decompress the disk image and add free space (`+6G` or more) so `systemd-repart` can create the `_empty` Slot B partitions and the XFS `/var` partition on first boot:
 
 ```bash
-zstd -d mkosi.output/iota_1.0.0_x86-64.raw.zst -o disk-test.raw
+zstd -d mkosi.output/datum_1.0.0_x86-64.raw.zst -o disk-test.raw
 qemu-img resize -f raw disk-test.raw +6G
 ```
 
@@ -195,6 +195,6 @@ If a new UKI fails to reach `boot-complete.target` before its 3 boot tries expir
 
 ## CI/CD Workflows
 
-- **Verify (`test.yml`):** Runs on pull requests and manual dispatch. Builds `1.0.0` and `1.0.1`, resizes the disk by `+6G`, boots `1.0.0` in QEMU/OVMF, validates `systemd-repart`, `_empty` Slot B, `/var`, `/etc` overlay, and SELinux `Enforcing`, serves `1.0.1` over HTTP, runs `systemd-sysupdate update --verify=no`, reboots into Slot B (`iota_1.0.1`), verifies `systemd-bless-boot` and state persistence, and simulates a failed boot (`+1-0`) to confirm automatic rollback to `iota_1.0.0`.
+- **Verify (`test.yml`):** Runs on pull requests and manual dispatch. Builds `1.0.0` and `1.0.1`, resizes the disk by `+6G`, boots `1.0.0` in QEMU/OVMF, validates `systemd-repart`, `_empty` Slot B, `/var`, `/etc` overlay, and SELinux `Enforcing`, serves `1.0.1` over HTTP, runs `systemd-sysupdate update --verify=no`, reboots into Slot B (`datum_1.0.1`), verifies `systemd-bless-boot` and state persistence, and simulates a failed boot (`+1-0`) to confirm automatic rollback to `datum_1.0.0`.
 - **Build & Release (`build.yml`):** Runs on pushes to `main`, `workflow_dispatch`, or calls from `shell.yml`. Runs `test.yml`, builds date-versioned artifacts (`YYYYMMDD` / `YYYYMMDD.N`), signs `SHA256SUMS` with GPG, and publishes a GitHub Release.
 - **Update Check (`shell.yml`):** On `workflow_dispatch`, downloads the latest released root partition image, mounts it, and runs `dnf check-update` against `/usr/lib/sysimage/rpm/rpmdb.sqlite` inside an `almalinux` container. If package updates are available, it invokes `build.yml` with generated package diff release notes.

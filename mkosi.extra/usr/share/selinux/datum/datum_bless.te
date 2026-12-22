@@ -1,4 +1,4 @@
-module iota_bless 1.0;
+module datum_bless 1.0;
 
 require {
     type init_t;
