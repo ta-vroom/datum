@@ -1,0 +1,10 @@
+[copr:copr.fedorainfracloud.org:ta-vroom:alma-erofz]
+name=Copr repo for alma-erofz owned by ta-vroom
+baseurl=https://download.copr.fedorainfracloud.org/results/ta-vroom/alma-erofz/alma+epel-10-$basearch/
+type=rpm-md
+skip_if_unavailable=False
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/ta-vroom/alma-erofz/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
